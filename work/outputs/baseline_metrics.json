@@ -1,0 +1,35 @@
+{
+  "lane": "Refresh / Content Opportunity Scoring",
+  "rows": 30000,
+  "base_rate_declining": 0.5421,
+  "signals": {
+    "staleness_days_since_update": {
+      "verdict": "CONFIRMED",
+      "pooled_gap": 0.0964,
+      "within_client_gap": 0.0526,
+      "clients_agree": "9/13"
+    },
+    "position_band_4_to_20": {
+      "verdict": "MIXED",
+      "pooled_gap": 0.0601,
+      "within_client_gap": 0.0549,
+      "clients_agree": "11/20"
+    }
+  },
+  "rule": {
+    "reason_code": "STALE_BUT_VISIBLE",
+    "action": "REFRESH_REVIEW",
+    "inputs": [
+      "days_since_last_update",
+      "impressions_90d",
+      "avg_position"
+    ],
+    "scored_pages": 4483
+  },
+  "precision_at_k": {
+    "10": 0.8,
+    "100": 0.62,
+    "500": 0.562,
+    "1000": 0.595
+  }
+}
