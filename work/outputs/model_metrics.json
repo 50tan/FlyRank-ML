@@ -1,0 +1,82 @@
+{
+  "split": "GroupKFold(5) by client_id, out-of-fold scores, same rows as the Week-4 baseline",
+  "seed": 0,
+  "base_rate_declining": 0.5421,
+  "gated_pages": 4483,
+  "gated_average": 0.6232,
+  "table": {
+    "Baseline rule (Week 4)": {
+      "P@10": 0.8,
+      "P@100": 0.62,
+      "P@500": 0.562,
+      "P@1000": 0.595,
+      "AUC (gated)": 0.5078,
+      "top500 from 1 client": 0.854
+    },
+    "LogReg [A]": {
+      "P@10": 0.8,
+      "P@100": 0.75,
+      "P@500": 0.568,
+      "P@1000": 0.575,
+      "AUC (gated)": 0.4677,
+      "top500 from 1 client": 0.424
+    },
+    "Tree depth 3 [A]": {
+      "P@10": 0.5,
+      "P@100": 0.36,
+      "P@500": 0.5,
+      "P@1000": 0.53,
+      "AUC (gated)": 0.4325,
+      "top500 from 1 client": 1.0
+    },
+    "Random Forest [A]": {
+      "P@10": 0.8,
+      "P@100": 0.83,
+      "P@500": 0.698,
+      "P@1000": 0.66,
+      "AUC (gated)": 0.5725,
+      "top500 from 1 client": 0.826
+    },
+    "Grad Boosting [A]": {
+      "P@10": 0.7,
+      "P@100": 0.79,
+      "P@500": 0.676,
+      "P@1000": 0.655,
+      "AUC (gated)": 0.5725,
+      "top500 from 1 client": 0.876
+    },
+    "LogReg [B]": {
+      "P@10": 0.6,
+      "P@100": 0.78,
+      "P@500": 0.73,
+      "P@1000": 0.719,
+      "AUC (gated)": 0.5369,
+      "top500 from 1 client": 0.77
+    },
+    "Tree depth 3 [B]": {
+      "P@10": 0.3,
+      "P@100": 0.37,
+      "P@500": 0.5,
+      "P@1000": 0.536,
+      "AUC (gated)": 0.4641,
+      "top500 from 1 client": 1.0
+    },
+    "Random Forest [B]": {
+      "P@10": 0.7,
+      "P@100": 0.73,
+      "P@500": 0.656,
+      "P@1000": 0.669,
+      "AUC (gated)": 0.5533,
+      "top500 from 1 client": 0.862
+    },
+    "Grad Boosting [B]": {
+      "P@10": 0.5,
+      "P@100": 0.61,
+      "P@500": 0.594,
+      "P@1000": 0.656,
+      "AUC (gated)": 0.5301,
+      "top500 from 1 client": 0.746
+    }
+  },
+  "best_by_gated_auc": "Random Forest [A]"
+}
