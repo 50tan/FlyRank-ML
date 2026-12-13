@@ -1,0 +1,109 @@
+{
+  "what_this_is": "Hand-written review queue. No model score is used. Decision support, not a prediction of decline.",
+  "rows": 30000,
+  "clients": 32,
+  "base_rate_declining": 0.5421,
+  "gate": {
+    "min_days_since_update": 91,
+    "avg_position_range": "above 3, up to 20",
+    "min_earlier_30d_impressions": 100,
+    "pages": 4665,
+    "declining_share": 0.6356,
+    "clients": 20,
+    "week4_gate_pages": 4483,
+    "overlap_with_week4_gate": 4428
+  },
+  "decay_insight": {
+    "pooled_gap_pts": 2.57,
+    "ci95_pts": [
+      -5.78,
+      12.29
+    ],
+    "week4_visibility_gap_pts": 3.38,
+    "clients_compared": 7,
+    "clients_stale_higher": 5,
+    "stale_pages": 4665,
+    "fresh_pages": 8335
+  },
+  "declining_share_steps": {
+    "all pages": 0.5421,
+    "visible pages at position 4 to 20, fresh": 0.6098,
+    "same, but stale 91+ days (the playbook gate)": 0.6356
+  },
+  "ordering": {
+    "rule": "biggest earlier_30d first, at most 25 pages per client in any 100",
+    "batches": 86,
+    "top100_declining_share": 0.5,
+    "top500_declining_share": 0.538,
+    "beats_random_range": false
+  },
+  "archetypes": {
+    "Thin but visible": {
+      "action": "EXPAND_AND_REFRESH",
+      "pages": 30,
+      "share_of_queue": 0.006
+    },
+    "Snippet gap": {
+      "action": "REWRITE_TITLE_META",
+      "pages": 1888,
+      "share_of_queue": 0.405
+    },
+    "Striking distance": {
+      "action": "REFRESH_AND_STRENGTHEN",
+      "pages": 1056,
+      "share_of_queue": 0.226
+    },
+    "Page-1 stale": {
+      "action": "LIGHT_FRESHEN",
+      "pages": 1691,
+      "share_of_queue": 0.362
+    }
+  },
+  "extra_review_pages": 2200,
+  "cost_assumptions": {
+    "review_min_per_page": 15,
+    "batches_per_week": 1,
+    "note": "assumptions for the arithmetic, not measured"
+  },
+  "triggers": [
+    {
+      "name": "input_drift_demand",
+      "measured": "PSI of earlier_30d, new data vs reference",
+      "fires_when": "PSI > 0.25"
+    },
+    {
+      "name": "input_drift_freshness",
+      "measured": "PSI of days_since_last_update",
+      "fires_when": "PSI > 0.25"
+    },
+    {
+      "name": "gate_rate_shift",
+      "measured": "share of pages that pass the gate",
+      "fires_when": "changes by more than half, relative"
+    },
+    {
+      "name": "one_client_dominates",
+      "measured": "biggest client's share of the queue",
+      "fires_when": "above 50%"
+    },
+    {
+      "name": "missing_position",
+      "measured": "share of pages with avg_position = 0",
+      "fires_when": "up by more than 5 points"
+    },
+    {
+      "name": "no_lift_left",
+      "measured": "declining share inside the gate minus base rate (needs the next month's label)",
+      "fires_when": "below 2 points"
+    }
+  ],
+  "no_go": [
+    "Auto-publishing, auto-rewriting or auto-resizing any page. The queue suggests, a human decides and edits.",
+    "Deleting, redirecting or merging pages because they are in the queue. The queue says 'look at this', never 'remove this'.",
+    "Telling a client a refresh will recover traffic. This data cannot show that.",
+    "Using the queue for pages with avg_position = 0 (no data), for clients with no search data, or for pages under about 100 early impressions.",
+    "Using a model score or the declining flag as a reason code. The flag is the label; it must stay out of the reasons.",
+    "Ranking people or clients with it. It ranks pages for review and nothing else.",
+    "Anything that needs a causal word: 'will increase', 'proves', 'the algorithm rewards'."
+  ]
+}
