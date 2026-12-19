@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can old pages that are losing search traffic be spotted from three columns?</title>
+<meta name="description" content="A student audit of a page-refresh ranking on 30,000 anonymized pages from 32 clients. The simple rule and the models barely beat random picking once leakage is removed.">
+<style>
+  :root{--ink:#1f2328;--mute:#5b6470;--line:#e3e6ea;--accent:#2f6b80;--warn:#b94a3e;--bg:#fff;--soft:#f6f8fa}
+  *{box-sizing:border-box}
+  body{margin:0;font:17px/1.65 Georgia,"Times New Roman",serif;color:var(--ink);background:var(--bg)}
+  main{max-width:720px;margin:0 auto;padding:28px 18px 80px}
+  h1{font:700 2rem/1.2 system-ui,sans-serif;margin:.2em 0 .3em}
+  h2{font:700 1.35rem/1.3 system-ui,sans-serif;margin:2.2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+  h3{font:600 1.05rem system-ui,sans-serif;margin:1.6em 0 .3em}
+  p,li{margin:.6em 0}
+  .meta{font:.9rem system-ui,sans-serif;color:var(--mute)}
+  .abstract{background:var(--soft);border-left:4px solid var(--accent);padding:6px 18px;margin:1.4em 0}
+  figure{margin:1.6em 0}
+  figure img{max-width:100%;height:auto;display:block;border:1px solid var(--line)}
+  figcaption{font:.92rem/1.5 system-ui,sans-serif;color:var(--mute);margin-top:.5em}
+  table{border-collapse:collapse;width:100%;font:.9rem system-ui,sans-serif;margin:1em 0}
+  th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{background:var(--soft)}
+  .tablewrap{overflow-x:auto}
+  code{font:.88em ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 4px;border-radius:3px}
+  a{color:var(--accent)}
+  .note{font:.9rem system-ui,sans-serif;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Can old pages that are losing search traffic be spotted from three columns?</h1>
+<p class="meta">Goje Tanishq · FlyRank AI internship, Machine Learning track · Lane: Refresh / Content Opportunity Scoring · December 2026</p>
+
+<div class="abstract">
+<h2 style="border:0;margin:.4em 0;padding:0">Abstract</h2>
+<p>Which old pages should an editor look at first when search impressions are falling? I tried to answer that on a snapshot of 30,000 anonymized pages from 32 clients, where a page counts as "declining" if its impressions in the last 30 days are lower than in the 30 days before. A hand-written rule (page not updated for 91+ days, but still visible in search) picked out 4,483 pages that were 62% declining, against a base rate of 54%, but its top 500 were only 56% declining. Random forests, split by client, looked better, with 69.8% of their top 500 pages declining. But about 55% of the main column they used overlaps the label's own time windows. With a clean replacement column the top 500 fall to 63.6%, which is inside the range that 500 randomly picked pages land in (58.2% to 66.2%). So my honest result is mostly negative: these columns give a weak way to build a review queue, not a way to predict decline. I turned it into a small, human-reviewed queue with clear limits.</p>
+</div>
+
+<h2>1. The problem</h2>
+<p>An editor at a content company has far more old pages than hours. Say they can look at 100 pages this week. Which 100? A page that is losing impressions might need a new title, fresher facts or just leaving alone. Looking at the wrong 100 costs a week of review time.</p>
+<p>The obvious rule is "old pages first". The question I asked is whether that rule, or a model built on the same few columns, actually points at pages that are declining more than average. The unit is one page. The output is a ranked review list. The action is a human opening the page and deciding. Nothing in this project edits, deletes or publishes anything.</p>
+
+<h2>2. Data</h2>
+<p>The data is one anonymized export from FlyRank: 30,000 rows, one per content item, from 32 clients. There are no client names, domains, URLs, page titles or search queries in it. Page and client IDs are hashed, and I only used them for grouping. In this paper clients appear as letters.</p>
+<p>It is a single snapshot. There are no dates on the rows, so I cannot split by time or look at what happened after a page was refreshed. Of the 30,000 pages, 54.2% are labelled declining. That base rate matters for every number below: a method that says "declining" for everything is already right 54% of the time.</p>
+<p>The label: A page is declining when <code>trend_direction == "down"</code>. I did not use <code>trend_direction</code>, <code>trend_pct</code> or any last-30 or previous-30 column as inputs, because the label is computed from them. The code asserts this.</p>
+<p>The dataset is not in the repository, so the repo stays safe to publish. Only aggregate numbers and charts are shown here.</p>
+
+<h2>3. Method</h2>
+<h3>Baseline: a rule I wrote by hand</h3>
+<p>Review a page if it was last updated 91+ days ago, still has impressions, and sits at an average position between 3 and 20. That gives 4,483 pages ("the gated pages"). Ranked by a simple score, the top 500 were 56.2% declining. The baseline has a weakness I found later. It produces only 19 different scores, so many pages tie, and the order I break ties in moves its result a lot (one ordering gave 0.660).</p>
+<h3>Models</h3>
+<p>Logistic regression, a depth-3 tree, a random forest and gradient boosting, each on two feature sets: A (the rule's three columns: days since update, impressions in 90 days, average position) and B (A plus page properties). Seed 0 throughout.</p>
+<h3>Validation</h3>
+<p>I split by client (<code>GroupKFold(5)</code>), so the model is always scored on clients it never saw. A random split would put pages from the same client on both sides, and the model could learn client habits instead of anything about pages. I also tried ten other ways of assigning clients to folds, and leave-one-client-out.</p>
+<h3>Leakage checks</h3>
+<p>The column <code>impressions_90d</code> sums 90 days, and the label compares the last 30 days with the 30 before. So the label's two windows sit inside that sum. For the gated pages, a median of 55% of <code>impressions_90d</code> falls inside the label's windows. I built a clean replacement, <code>earlier_30d</code>: the 90-day total minus the last 30 days minus the previous 30. It never goes below zero, which is what I expect if the windows line up. I also added <code>trend_pct</code> on purpose as a leak, to check my setup would notice one. It did: every score went to 1.000.</p>
+
+<h2>4. Results</h2>
+<div class="tablewrap">
+<table>
+<tr><th>Method (gated pages)</th><th>P@100</th><th>P@500</th><th>AUC</th></tr>
+<tr><td>Week-4 rule</td><td>0.620</td><td>0.562</td><td>0.508</td></tr>
+<tr><td>Random forest, set A, by client</td><td>0.830</td><td>0.698</td><td>0.573</td></tr>
+<tr><td>Gradient boosting, set A</td><td>0.790</td><td>0.676</td><td>0.573</td></tr>
+<tr><td>Logistic regression, set B</td><td>0.780</td><td>0.730</td><td>0.537</td></tr>
+<tr><td>Depth-3 tree, set A</td><td>0.360</td><td>0.500</td><td>0.433</td></tr>
+</table>
+</div>
+<p class="note">P@K = share of the top K pages that are declining. Gated pages overall are 62.3% declining. AUC of 0.5 means no ranking skill. Same 4,483 pages and same split for every row.</p>
+
+<p>On the face of it, the forest beats the rule by about 14 points. Then I checked where that lead came from.</p>
+
+<figure>
+<img src="img/fig3_p500_ladder.png" alt="Bar chart of top-500 declining share: rule 0.562, forest on random split 0.768, forest split by client 0.698, forest with clean column 0.636, with a grey band for random picks from 0.582 to 0.662">
+<figcaption>Each honest check removes some of the lead. The clean-column forest (0.636) lands inside the grey band where 500 random pages land, so it cannot be told apart from picking at random.</figcaption>
+</figure>
+
+<ul>
+<li>Random split vs. split by client: P@500 drops from 0.768 to 0.698. The gap is the model memorizing client habits.</li>
+<li>Other client assignments: ten other groupings give P@500 between 0.682 and 0.728, so the grouped result holds up. That only means it is stable; it does not make the lead any bigger.</li>
+<li>Clean column: replacing <code>impressions_90d</code> with <code>earlier_30d</code> drops gated AUC from 0.573 to 0.512 and P@500 to 0.636.</li>
+<li>Who is in the top 500: 413 of the forest's top 500 pages come from one client, and 30.2% of the top 500 are not declining.</li>
+</ul>
+
+<h3>Does staleness itself matter?</h3>
+<p>In the playbook step I compared stale pages (91+ days) with fresh pages from the same client, using only clients with 30+ pages in both groups. The stale pages were 2.6 points more likely to be declining, with a 95% interval from −5.8 to +12.3. Five of seven clients lean the same way, two lean the other way. Most of the lift in my queue comes from the page being visible at positions 4 to 20, not from its age.</p>
+
+<figure>
+<img src="img/fig1_stale_vs_fresh_by_client.png" alt="Bar chart of the stale-minus-fresh declining share gap for seven clients: five positive up to about 12 points, two negative down to about -20 points, pooled gap +2.6">
+<figcaption>Staleness points the same way for five of seven clients and the opposite way for two. The pooled +2.6 points is small next to that spread.</figcaption>
+</figure>
+
+<h2>5. What I turned it into</h2>
+<p>Because no model clearly won, I built the review queue by hand instead of from a model score. A page enters the queue if it is 91+ days stale, at position 4 to 20, and has at least 100 impressions in the earlier 30 days (the clean column). That gives 4,665 pages from 20 clients, 63.6% of them declining, against 54.2% for all pages.</p>
+<p>Inside the queue I ordered pages by earlier impressions, with at most 25 pages per client in any batch of 100, so one client cannot take over the list. The top 100 were 50% declining and the top 500 were 53.8%, which is not better than random picks from the queue. So the ordering spreads work fairly across clients. It does not find the worst pages first.</p>
+
+<figure>
+<img src="img/fig2_queue_by_archetype.png" alt="Bar chart of queue pages by archetype: Snippet gap 1,888, Page-1 stale 1,691, Striking distance 1,056, Thin but visible 30">
+<figcaption>The queue split by the kind of review each page needs. Most pages are title-and-snippet problems or light freshening.</figcaption>
+</figure>
+
+<div class="tablewrap">
+<table>
+<tr><th>Archetype</th><th>Suggested review</th><th>Pages</th></tr>
+<tr><td>Snippet gap</td><td>Rewrite title and meta</td><td>1,888</td></tr>
+<tr><td>Page-1 stale</td><td>Light freshen</td><td>1,691</td></tr>
+<tr><td>Striking distance</td><td>Refresh and strengthen</td><td>1,056</td></tr>
+<tr><td>Thin but visible</td><td>Expand and refresh</td><td>30</td></tr>
+</table>
+</div>
+
+<h2>6. Limitations and honest framing</h2>
+<ul>
+<li>Observed, not causal. This is one snapshot. It cannot show that refreshing a page recovers traffic, and I do not claim it does.</li>
+<li>The label has built-in noise. "Declining" is a 30-day versus 30-day comparison. Pages with very few impressions can swing either way, and most of the signal on all pages comes from those.</li>
+<li>One column still overlaps. <code>avg_position</code> is also a 90-day average and I had no clean replacement, so I kept it.</li>
+<li>One client dominates. Client A fills most of the forest's top 500. Three confident misses were all client A, all 104 days since update, which looks like one batch of pages published together, so the age may just be a launch date. I did not check that.</li>
+<li>Small client counts. The stale-vs-fresh comparison uses only 7 clients, and the interval crosses zero.</li>
+<li>The baseline is fragile. It has 19 distinct scores, so the 14-point lead over it depends on tie order. Against random picks the forest's lead was only 3.6 points over the top of the random band, and that disappeared with the clean column.</li>
+<li>Review time is a guess. I assumed 15 minutes per page when sizing the work. That is an assumption, not something I measured.</li>
+</ul>
+<p>The queue is decision support. It suggests pages to look at and says nothing about what will happen to them.</p>
+
+<h2>7. Ranked recommendations</h2>
+<ol>
+<li>Use the gated queue as a review list, with a human deciding. It is a transparent rule, easy to explain, and 63.6% declining against 54.2% overall.</li>
+<li>Do not use a model score to rank pages yet. With a clean column the models are indistinguishable from random inside the gate.</li>
+<li>Keep the per-client cap. Without it one client takes most of every batch.</li>
+<li>Route by archetype. Title and snippet work first for the biggest group, since it needs the least editing.</li>
+<li>Watch for drift. Re-check the queue if the input distributions shift (PSI above 0.25), if the share of pages passing the gate changes by more than half, if one client passes 50% of the queue, or if the lift over the base rate falls below 2 points.</li>
+<li>Collect dated snapshots. A time-aware split and a before/after refresh comparison would answer what this data cannot.</li>
+</ol>
+<p>Things the queue should never be used for: auto-rewriting or auto-publishing pages, deleting or redirecting pages, promising a client that a refresh will recover traffic, or ranking clients or people.</p>
+<p>How sure I am: fairly sure that the leakage finding is real, because I reproduced the Week-5 numbers exactly and my planted leak was caught. Low that any ranking beats random inside the gate.</p>
+
+<h2>8. Reproducibility</h2>
+<p>Everything is in the repository: <a href="https://github.com/50tan/FlyRank-ML">github.com/50tan/FlyRank-ML</a>. The notebooks are in <code>work/notebooks/</code>:</p>
+<ul>
+<li><a href="https://github.com/50tan/FlyRank-ML/blob/main/work/notebooks/w04_baseline_score.ipynb">w04_baseline_score</a>: the hand-written rule</li>
+<li><a href="https://github.com/50tan/FlyRank-ML/blob/main/work/notebooks/w05_model.ipynb">w05_model</a>: four models, split by client</li>
+<li><a href="https://github.com/50tan/FlyRank-ML/blob/main/work/notebooks/w06_validation_audit.ipynb">w06_validation_audit</a>: random vs grouped split, leakage audit, failure examples</li>
+<li><a href="https://github.com/50tan/FlyRank-ML/blob/main/work/notebooks/w07_action_playbook.ipynb">w07_action_playbook</a>: the queue, archetypes and triggers</li>
+</ul>
+<p>To re-run from a fresh clone: place the starter CSV at <code>data/raw/content_refresh_anonymized.csv</code>, run <code>pip install -r requirements.txt</code>, then run the notebooks top to bottom in the order above. Random seed is 0. Summary numbers are saved in <code>work/outputs/</code> as JSON. The notebooks were last run with scikit-learn 1.10.0 and pandas 3.0.5.</p>
+
+<h2>9. Acknowledgments and data credit</h2>
+<p>The data comes from <a href="https://flyrank.ai">FlyRank</a> and was provided anonymized for the FlyRank AI internship. I also read FlyRank's own research paper, <i>The State of AI-Driven SEO in Numbers</i> (March 2026), and used two of its findings to ask my own validation questions in Week 6: the "Freshness Multiplier" comparison and the machine-learning appendix.</p>
+
+</main>
+</body>
+</html>
