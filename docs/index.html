@@ -37,18 +37,18 @@
 
 <div class="abstract">
 <h2 style="border:0;margin:.4em 0;padding:0">Abstract</h2>
-<p>Which old pages should an editor look at first when search impressions are falling? I tried to answer that on a snapshot of 30,000 anonymized pages from 32 clients, where a page counts as "declining" if its impressions in the last 30 days are lower than in the 30 days before. A hand-written rule (page not updated for 91+ days, but still visible in search) picked out 4,483 pages that were 62% declining, against a base rate of 54%, but its top 500 were only 56% declining. Random forests, split by client, looked better, with 69.8% of their top 500 pages declining. But about 55% of the main column they used overlaps the label's own time windows. With a clean replacement column the top 500 fall to 63.6%, which is inside the range that 500 randomly picked pages land in (58.2% to 66.2%). So my honest result is mostly negative: these columns give a weak way to build a review queue, not a way to predict decline. I turned it into a small, human-reviewed queue with clear limits.</p>
+<p>Which old pages should an editor check first when search impressions are falling? I worked on this FlyRank content refresh problem with a snapshot of 30,000 anonymized pages from 32 clients and counted a page as "declining" if its impressions fell by more than 20% from the previous 30 days to the last 30, which was true of 54% of them. My hand-written rule (no update for 91+ days but still visible in search) picked 4,483 pages that were 62% declining, though its top 500 were only 56%, while random forests split by client reached 69.8% on their top 500. That lead did not hold up, because about 55% of the main column overlaps the label's own time windows, and with a clean replacement the top 500 fall to 63.6%, inside the 58.2% to 66.2% range of randomly picked pages. The result is mostly negative, so I turned it into a small, human-reviewed queue with clear limits and no claim that it predicts decline.</p>
 </div>
 
 <h2>1. The problem</h2>
-<p>An editor at a content company has far more old pages than hours. Say they can look at 100 pages this week. Which 100? A page that is losing impressions might need a new title, fresher facts or just leaving alone. Looking at the wrong 100 costs a week of review time.</p>
+<p>An editor at a content company has far more old pages than hours. Say they can look at 100 pages this week. Which 100? A page that is losing impressions might need a new title, fresher facts or just leaving alone. Looking at the wrong 100 costs a week of review time. This is the refresh prioritisation problem behind the FlyRank lane I chose, Refresh / Content Opportunity Scoring.</p>
 <p>The obvious rule is "old pages first". The question I asked is whether that rule, or a model built on the same few columns, actually points at pages that are declining more than average. The unit is one page. The output is a ranked review list. The action is a human opening the page and deciding. Nothing in this project edits, deletes or publishes anything.</p>
 
 <h2>2. Data</h2>
 <p>The data is one anonymized export from FlyRank: 30,000 rows, one per content item, from 32 clients. There are no client names, domains, URLs, page titles or search queries in it. Page and client IDs are hashed, and I only used them for grouping. In this paper clients appear as letters.</p>
 <p>It is a single snapshot. There are no dates on the rows, so I cannot split by time or look at what happened after a page was refreshed. Of the 30,000 pages, 54.2% are labelled declining. That base rate matters for every number below: a method that says "declining" for everything is already right 54% of the time.</p>
-<p>The label: A page is declining when <code>trend_direction == "down"</code>. I did not use <code>trend_direction</code>, <code>trend_pct</code> or any last-30 or previous-30 column as inputs, because the label is computed from them. The code asserts this.</p>
-<p>The dataset is not in the repository, so the repo stays safe to publish. Only aggregate numbers and charts are shown here.</p>
+<p>The label: A page is declining when <code>trend_direction == "down"</code>, which means its impressions fell by more than 20% from the previous 30 days to the last 30. I did not use <code>trend_direction</code>, <code>trend_pct</code> or any last-30 or previous-30 column as inputs, because the label is computed from them. The code asserts this.</p>
+<p>The repository includes the anonymized starter file that ships with the program. This page shows only aggregate numbers and charts.</p>
 
 <h2>3. Method</h2>
 <h3>Baseline: a rule I wrote by hand</h3>
@@ -146,10 +146,10 @@
 <li><a href="https://github.com/50tan/FlyRank-ML/blob/main/work/notebooks/w06_validation_audit.ipynb">w06_validation_audit</a>: random vs grouped split, leakage audit, failure examples</li>
 <li><a href="https://github.com/50tan/FlyRank-ML/blob/main/work/notebooks/w07_action_playbook.ipynb">w07_action_playbook</a>: the queue, archetypes and triggers</li>
 </ul>
-<p>To re-run from a fresh clone: place the starter CSV at <code>data/raw/content_refresh_anonymized.csv</code>, run <code>pip install -r requirements.txt</code>, then run the notebooks top to bottom in the order above. Random seed is 0. Summary numbers are saved in <code>work/outputs/</code> as JSON. The notebooks were last run with scikit-learn 1.10.0 and pandas 3.0.5.</p>
+<p>To re-run from a fresh clone (the starter CSV is already at <code>data/raw/content_refresh_anonymized.csv</code>), run <code>pip install -r requirements.txt</code>, then run the notebooks top to bottom in the order above. Random seed is 0. Summary numbers are saved in <code>work/outputs/</code> as JSON. The notebooks were last run with scikit-learn 1.9.1 (w05) and 1.10.0 (w06), and pandas 3.0.5.</p>
 
 <h2>9. Acknowledgments and data credit</h2>
-<p>The data comes from <a href="https://flyrank.ai">FlyRank</a> and was provided anonymized for the FlyRank AI internship. I also read FlyRank's own research paper, <i>The State of AI-Driven SEO in Numbers</i> (March 2026), and used two of its findings to ask my own validation questions in Week 6: the "Freshness Multiplier" comparison and the machine-learning appendix.</p>
+<p>Built on the <a href="https://flyrank.ai">FlyRank ML Internship dataset</a>. The data was provided anonymized for the FlyRank AI internship. I also read FlyRank's own research paper, <i>The State of AI-Driven SEO in Numbers</i> (March 2026), and used two of its findings to ask my own validation questions in Week 6: the "Freshness Multiplier" comparison and the machine-learning appendix.</p>
 
 </main>
 </body>
